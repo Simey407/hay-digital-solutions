@@ -1,0 +1,16 @@
+name = "ba-battle-shouts"
+main = "worker.mjs"
+compatibility_date = "2026-10-19"
+workers_dev = true
+
+[vars]
+OPEN = "no"
+TURNSTILE_SITEKEY = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ba-battle-shouts"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["15 3 * * *"]
