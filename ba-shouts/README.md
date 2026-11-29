@@ -1,19 +1,26 @@
-# Ba' Battle — community shout collection
+# Ba’ Battle community shouts
 
-Standalone Cloudflare Worker. No changes to the existing main site or game deployment. Proposed public address: https://shouts.haydigitalsolutions.co.uk/ (not yet provisioned).
+- Collector: https://shouts.haydigitalsolutions.co.uk/
+- Private review: https://shouts.haydigitalsolutions.co.uk/admin
 
-## Deployment gate
-Use the existing Cloudflare account, verify free-plan availability and account-wide spending controls before provisioning; no paid upgrade or spend. From this directory:
-1. Create a D1 database using `npx wrangler d1 create ba-battle-shouts`; copy its actual ID into wrangler.toml (never credentials).
-2. Run `npx wrangler d1 execute ba-battle-shouts --remote --file=schema.sql`.
-3. Create a free Turnstile widget restricted to the final public hostname. Set TURNSTILE_SITEKEY in wrangler.toml and run `npx wrangler secret put TURNSTILE_SECRET`. Use `npx wrangler secret put ADMIN_TOKEN` with a cryptographically random password of at least 32 characters. Store it in a password manager; never commit it. Keep OPEN=no initially.
-4. Deploy using `npx wrangler deploy` from this directory only. Add the dedicated custom domain using Cloudflare's dashboard or use the assigned workers.dev URL; do not replace the existing website worker.
-5. Verify the privacy wording, controller/contact and retention process, including hosting/Turnstile processing and any transfer safeguards. Confirm permissions and legal compliance before launch. Review server duration/container validation (currently client-side duration and server signature/size only); ensure moderation rejects malformed or inappropriate recordings. Do not treat MIME sniffing as complete audio validation.
-6. Set OPEN=yes and deploy to a controlled test hostname; test iPhone Safari, Android Chrome, Facebook in-app browser/fallback, file uploads, permission refusal, 15-second stop, retries, bad tokens, admin authentication, downloads, deletion and 200-record cap. Only then open the public campaign. Use OPEN=no to pause intake; admin remains accessible.
-7. Confirm scheduled 90-day purge executes, delete test submissions and verify access controls and no public audio endpoints. Review Cloudflare logs/settings to ensure request bodies and secrets are not logged. Implement an operational withdrawal workflow for published audio, including removal from future releases and backups according to applicable rules.
+The admin page requires the collector’s bearer token for every private operation. On the deployment Mac, open Keychain Access, search for **Ba Battle Shout Collector Production Admin**, open the item for account **admin**, and unlock **Show password**. Paste it directly into the admin page. The page keeps it in memory until closed or reloaded. Rotate via Wrangler if needed and update the Keychain item.
 
-## Review
-Visit /admin, enter the secret token, listen, approve/reject, download or delete. Keep only approved, appropriate recordings for game integration; no automatic publication. Each submission stores the version of consent/permission text and a random receipt reference. The recording, nickname, team and timestamp are private. Max 200 stored submissions, 500 KB audio each; pending/rejected records are automatically purged after 90 days. No analytics scripts beyond necessary Turnstile protection. Keep the collection closed when not actively recruiting.
+## Cloudflare operations
 
-## Status
-Initial implementation, not yet deployed, browser-tested or independently security-reviewed. No live URL is claimed. Do not share a Facebook campaign until the production upload and private download are verified end to end.
+Run from this directory and explicitly name the collector configuration on every command. Wrangler can otherwise discover the parent website configuration. Production uses the existing Workers Free plan, a dedicated EU-jurisdiction D1 database, a dedicated hostname, and a hostname-restricted Turnstile widget.
+
+```sh
+npx wrangler d1 execute ba-battle-shouts --config wrangler.toml --remote --file=schema.sql
+npx wrangler deploy --config wrangler.toml --dry-run
+npx wrangler deploy --config wrangler.toml
+```
+
+Check that the deployment names **ba-battle-shouts** and lists the D1 binding before deploying. Secrets required are `ADMIN_TOKEN` and `RATE_SECRET` (independent random values of at least 32 characters) and `TURNSTILE_SECRET`. Set them using Wrangler with `--config wrangler.toml`. The D1 campaign row starts closed. Use the admin dashboard to open it after testing or to pause submissions. `OPEN=no` serves as an infrastructure-level kill switch.
+
+## Recordings
+
+The browser decodes microphone or uploaded audio to mono 16-bit, 16 kHz PCM WAV. The server checks the exact WAV layout and sample count and accepts up to 15 seconds, 480,044 bytes per clip, and 200 stored clips. A visitor can attempt up to eight Turnstile-verified submissions per UTC day. Original source containers remain on contributors’ devices. The submitted WAV is kept at its captured level and used as the source for later editing.
+
+The admin ZIP contains approved WAVs named by team and reference. Keep originals and consent records private. For game integration, copy approved clips into a private audio working folder, trim and level-match them to the existing crowd mix, and encode them into the game’s supported compressed audio format. On macOS, run `python3 export-game-audio.py ba-battle-approved.zip game-audio` to make level-matched mono AAC files with the same names. Review the resulting levels against the existing crowd mix. Keep the reference in the asset list so withdrawals can be traced into later builds.
+
+The daily Cloudflare schedule removes pending and rejected clips older than 90 days and expires daily rate-limit codes. Review approved originals and rights records when they are no longer needed. Handle withdrawals emailed to the published privacy contact using the submission reference. Remove the relevant clip from the dashboard, private exports, and future game builds as applicable, and document the outcome. D1 restore history and already-distributed game copies have separate lifecycles. Verify the privacy contact, applicable transfer information and approved-clip retention schedule as part of campaign operations.
