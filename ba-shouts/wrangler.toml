@@ -1,0 +1,18 @@
+name = "ba-battle-shouts"
+main = "worker.mjs"
+compatibility_date = "2026-10-19"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "shouts.haydigitalsolutions.co.uk", custom_domain = true }]
+
+[vars]
+OPEN = "yes"
+TURNSTILE_SITEKEY = "0x4AAAAAAGYzEVkq4vcnfZ0O"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ba-battle-shouts"
+database_id = "86946467-9b3e-47bb-ae73-ff7c48a3f76a"
+
+[triggers]
+crons = ["15 3 * * *"]
